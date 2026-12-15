@@ -127,17 +127,7 @@ function closeCart() {
 }
 
 function openApply(model = "", plan = "") {
-  byId("apply-model").value = model;
-  byId("apply-plan").value = plan ? `${plan} months` : "";
-  byId("apply-form").hidden = false;
-  byId("application-success").hidden = true;
-  byId("apply-form").reset();
-  byId("other-city-field").hidden = true;
-  byId("other-city").required = false;
-  byId("apply-model").value = model;
-  byId("apply-plan").value = plan ? `${plan} months` : "";
-  document.querySelectorAll(".field-error").forEach(error => error.textContent = "");
-  byId("apply-modal").showModal();
+  window.openApplyForm(model, plan);
 }
 
 function calculate() {
@@ -235,7 +225,6 @@ document.addEventListener("click",event => {
     if(compared.size < 2) byId("compare-modal").close();
     renderProducts();
   }
-  if(event.target.closest("[data-close-modal]")) byId("apply-modal").close();
   if(event.target.closest("[data-close-compare]")) byId("compare-modal").close();
   const planButton = event.target.closest("[data-plan]");
   if(planButton) {
@@ -307,55 +296,6 @@ byId("contact-form").addEventListener("submit",event => {
   window.open(`https://wa.me/923058205048?text=${encodeURIComponent(message)}`,"_blank","noopener,noreferrer");
   byId("contact-notice").textContent = "WhatsApp should open with your message. If it doesn’t, message 0305-8205048 directly.";
   byId("contact-form").reset();
-});
-
-byId("apply-city").addEventListener("change",event => {
-  const isOther = event.target.value === "Other";
-  byId("other-city-field").hidden = !isOther;
-  byId("other-city").required = isOther;
-});
-
-byId("apply-form").addEventListener("submit",event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const data = new FormData(form);
-  const digitsOnly = value => String(value || "").replace(/\D/g,"");
-  const cnic = digitsOnly(data.get("cnic"));
-  const phone = String(data.get("phone") || "").replace(/[\s()-]/g,"");
-  const normalizedPhone = phone.startsWith("+92") ? `0${phone.slice(3)}` : phone;
-  const city = String(data.get("city") || "");
-  const otherCity = String(data.get("otherCity") || "").trim();
-  const errors = {
-    cnic: cnic.length === 13 ? "" : "Enter a 13-digit CNIC format.",
-    phone: /^03\d{9}$/.test(normalizedPhone) ? "" : "Enter a valid Pakistani mobile number."
-  };
-  document.querySelectorAll(".field-error").forEach(element => element.textContent = errors[element.dataset.error] || "");
-  const name = String(data.get("applicantName") || "").trim();
-  const complete = name.length >= 2 && cnic.length === 13 && /^03\d{9}$/.test(normalizedPhone)
-    && Boolean(city) && (city !== "Other" || otherCity.length >= 2) && String(data.get("model") || "").trim().length >= 2
-    && Boolean(data.get("plan")) && form.querySelector(".modal-consent input").checked;
-  if(!complete) {
-    const invalidField = !name ? form.elements.namedItem("applicantName")
-      : cnic.length !== 13 ? form.elements.namedItem("cnic")
-      : !/^03\d{9}$/.test(normalizedPhone) ? form.elements.namedItem("phone")
-      : !data.get("city") ? form.elements.namedItem("city")
-      : city === "Other" && otherCity.length < 2 ? form.elements.namedItem("otherCity")
-      : String(data.get("model") || "").trim().length < 2 ? form.elements.namedItem("model")
-      : !data.get("plan") ? form.elements.namedItem("plan")
-      : form.querySelector(".modal-consent input");
-    invalidField?.focus();
-    if(!name || !city || !data.get("model") || !data.get("plan") || (city === "Other" && otherCity.length < 2)) showToast("Please complete all required fields.");
-    return;
-  }
-  const ref = `PLS-${new Date().getFullYear()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-  byId("application-number").textContent = ref;
-  form.hidden = true;
-  byId("application-success").hidden = false;
-});
-
-byId("apply-form").querySelector('[name="cnic"]').addEventListener("input",event => {
-  const digits = event.target.value.replace(/\D/g,"").slice(0,13);
-  event.target.value = digits.length > 12 ? `${digits.slice(0,5)}-${digits.slice(5,12)}-${digits.slice(12)}` : digits.length > 5 ? `${digits.slice(0,5)}-${digits.slice(5)}` : digits;
 });
 
 renderProducts();
